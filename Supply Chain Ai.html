@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Supply Chain AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  :root {
+    --bg: #f5f0e8;
+    --bg2: #ede8df;
+    --surface: #faf7f2;
+    --surface2: #f0ebe0;
+    --border: #d8d0c0;
+    --border2: #c8bfac;
+    --ink: #2c2416;
+    --ink2: #6b5f4a;
+    --ink3: #a89880;
+    --accent: #7a6340;
+    --accent-bg: #e8dfc8;
+    --accent-text: #5c4a28;
+    --sage: #5a6e52;
+    --sage-bg: #e0eadc;
+    --sage-text: #3a4e34;
+    --rust: #8b4a35;
+    --rust-bg: #f0ddd8;
+    --rust-text: #6b2e1e;
+    --r: 10px;
+    --r2: 6px;
+  }
+
+  *,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0 }
+
+  html { height: 100% }
+  body {
+    min-height: 100%;
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 15px;
+  }
+
+  #root {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    max-width: 860px;
+    margin: 0 auto;
+  }
+
+  /* subtle paper texture via pattern */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image: radial-gradient(circle at 1px 1px, rgba(0,0,0,0.04) 1px, transparent 0);
+    background-size: 24px 24px;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    flex-shrink: 0;
+  }
+
+  .logo-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-mark {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: var(--accent-bg);
+    border: 1px solid var(--border2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .logo-mark svg { width: 18px; height: 18px }
+
+  .logo-text h1 {
+    font-family: 'Lora', Georgia, serif;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: -0.2px;
+  }
+
+  .logo-text p {
+    font-size: 11px;
+    color: var(--ink3);
+    margin-top: 1px;
+  }
+
+  .status-dot {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--ink2);
+    white-space: nowrap;
+  }
+  .status-dot.ready { color: var(--sage-text); background: var(--sage-bg); border-color: #b8ccb4 }
+  .status-dot.loading { color: var(--accent-text); background: var(--accent-bg); border-color: var(--border2) }
+  .status-dot.err { color: var(--rust-text); background: var(--rust-bg); border-color: #d4b0a8 }
+
+  .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+  }
+  .dot.pulse { animation: pulse 2.4s ease-in-out infinite }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  .screen { flex: 1; display: flex; flex-direction: column }
+  .screen.hidden { display: none !important }
+
+  /* SETUP */
+  #screen-setup {
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px 60px;
+    gap: 32px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .setup-hero { text-align: center; max-width: 460px }
+
+  .setup-hero .eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+
+  .setup-hero h2 {
+    font-family: 'Lora', Georgia, serif;
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.25;
+    margin-bottom: 12px;
+    letter-spacing: -0.5px;
+  }
+
+  @media(min-width: 480px) { .setup-hero h2 { font-size: 34px } }
+
+  .setup-hero h2 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .setup-hero p {
+    font-size: 14px;
+    color: var(--ink2);
+    line-height: 1.7;
+  }
+
+  .setup-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px 24px;
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  @media(min-width:480px) { .setup-card { padding: 32px } }
+
+  .connected-badge {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--sage-bg);
+    border: 1px solid #b8ccb4;
+    border-radius: var(--r2);
+    padding: 10px 14px;
+  }
+
+  .badge-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--sage);
+    flex-shrink: 0;
+    animation: pulse 2.4s ease-in-out infinite;
+  }
+
+  .connected-badge span {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--sage-text);
+  }
+
+  .connected-badge small {
+    font-size: 11px;
+    color: #5a7054;
+    margin-left: auto;
+  }
+
+  .field { display: flex; flex-direction: column; gap: 8px }
+
+  .field > label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink2);
+    letter-spacing: 0.3px;
+  }
+
+  #upload-zone {
+    border: 1.5px dashed var(--border2);
+    border-radius: var(--r);
+    padding: 32px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+    position: relative;
+    text-align: center;
+    background: var(--bg2);
+  }
+
+  #upload-zone:hover, #upload-zone.drag-over {
+    border-color: var(--accent);
+    background: var(--accent-bg);
+  }
+
+  #upload-zone input[type=file] {
+    position: absolute; inset: 0; opacity: 0;
+    cursor: pointer; width: 100%; height: 100%;
+  }
+
+  .upload-icon-wrap {
+    width: 48px; height: 48px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .upload-icon-wrap svg { width: 22px; height: 22px; stroke: var(--accent) }
+
+  .upload-label {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .upload-label span { color: var(--accent); text-decoration: underline; text-underline-offset: 2px }
+
+  .upload-hint { font-size: 12px; color: var(--ink3) }
+
+  .fmt-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center }
+
+  .fmt { 
+    font-size: 10px; font-weight: 600;
+    padding: 3px 8px; border-radius: 4px;
+    background: var(--surface); color: var(--ink2);
+    border: 1px solid var(--border);
+    letter-spacing: 0.4px;
+  }
+
+  #file-loaded {
+    display: none;
+    background: var(--sage-bg);
+    border: 1px solid #b8ccb4;
+    border-radius: var(--r2);
+    padding: 12px 14px;
+    gap: 10px;
+    align-items: center;
+  }
+  #file-loaded.show { display: flex }
+
+  .file-icon {
+    width: 34px; height: 34px;
+    border-radius: 8px;
+    background: rgba(90,110,82,0.15);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .file-icon svg { width: 16px; height: 16px; stroke: var(--sage) }
+
+  #file-name { font-size: 13px; font-weight: 500; color: var(--sage-text); word-break: break-all }
+  #file-meta { font-size: 11px; color: #5a7054; margin-top: 2px }
+
+  .clear-btn {
+    margin-left: auto; flex-shrink: 0;
+    background: none; border: none;
+    color: var(--ink3); cursor: pointer;
+    width: 26px; height: 26px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; transition: background .15s, color .15s;
+  }
+  .clear-btn:hover { background: var(--rust-bg); color: var(--rust) }
+
+  #setup-error {
+    display: none;
+    background: var(--rust-bg);
+    border: 1px solid #d4b0a8;
+    border-radius: var(--r2);
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--rust-text);
+    line-height: 1.55;
+  }
+  #setup-error.show { display: block }
+
+  .field-note { font-size: 11px; color: var(--ink3); line-height: 1.5 }
+
+  #btn-start {
+    padding: 13px 20px;
+    background: var(--ink);
+    border: none;
+    border-radius: var(--r2);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--bg);
+    cursor: pointer;
+    transition: background .2s, transform .1s;
+    letter-spacing: 0.1px;
+    touch-action: manipulation;
+  }
+  #btn-start:hover { background: var(--ink2) }
+  #btn-start:active { transform: scale(.99) }
+  #btn-start:disabled { opacity: .35; cursor: not-allowed }
+
+  /* PROCESSING */
+  #screen-processing {
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .proc-spinner {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    border: 2px solid var(--border2);
+    border-top-color: var(--accent);
+    animation: spin .85s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg) } }
+
+  #proc-label {
+    font-family: 'Lora', serif;
+    font-size: 15px; font-weight: 500;
+    color: var(--ink);
+  }
+  #proc-sub { font-size: 13px; color: var(--ink3) }
+
+  /* CHAT */
+  #screen-chat {
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    position: sticky;
+    top: 0;
+  }
+
+  #data-bar {
+    padding: 8px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--ink2);
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+
+  .data-pill {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 9px;
+    border-radius: 20px;
+    background: var(--accent-bg);
+    color: var(--accent-text);
+    border: 1px solid var(--border2);
+    white-space: nowrap;
+  }
+
+  #btn-change {
+    margin-left: auto;
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--ink2);
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all .15s;
+    touch-action: manipulation;
+    white-space: nowrap;
+  }
+  #btn-change:hover { border-color: var(--rust); color: var(--rust-text) }
+
+  #messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    -webkit-overflow-scrolling: touch;
+    background: var(--bg);
+  }
+
+  @media(min-width:480px) { #messages { padding: 28px 28px } }
+
+  #messages::-webkit-scrollbar { width: 4px }
+  #messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px }
+
+  .msg-row { display: flex; gap: 10px; animation: fadeUp .2s ease }
+  .msg-row.user { flex-direction: row-reverse }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(5px)} to{opacity:1;transform:translateY(0)} }
+
+  .av {
+    width: 30px; height: 30px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 600;
+    flex-shrink: 0; margin-top: 2px;
+    font-family: 'Lora', serif;
+    letter-spacing: -0.3px;
+  }
+  .av.ai { background: var(--accent-bg); border: 1px solid var(--border2); color: var(--accent-text) }
+  .av.user { background: var(--surface2); border: 1px solid var(--border); color: var(--ink2) }
+
+  .msg-content { max-width: 84%; display: flex; flex-direction: column; gap: 8px }
+  .msg-row.user .msg-content { align-items: flex-end }
+
+  .bubble {
+    padding: 11px 15px;
+    border-radius: 14px;
+    font-size: 14px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .msg-row.ai .bubble {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top-left-radius: 4px;
+    color: var(--ink);
+  }
+
+  .msg-row.user .bubble {
+    background: var(--ink);
+    border: 1px solid var(--ink);
+    border-top-right-radius: 4px;
+    color: var(--bg);
+  }
+
+  .bubble.err { background: var(--rust-bg); border-color: #d4b0a8; color: var(--rust-text) }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px }
+
+  .chip {
+    font-size: 12px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border2);
+    background: var(--surface);
+    color: var(--ink2);
+    cursor: pointer;
+    transition: all .15s;
+    font-family: 'Inter', sans-serif;
+    touch-action: manipulation;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-bg) }
+
+  .typing { display: flex; gap: 5px; align-items: center; padding: 2px 0 }
+  .typing span {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--ink3);
+    animation: tdot 1.1s infinite;
+  }
+  .typing span:nth-child(2) { animation-delay: .16s }
+  .typing span:nth-child(3) { animation-delay: .32s }
+  @keyframes tdot { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-4px)} }
+
+  #input-area {
+    padding: 12px 16px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+
+  @media(min-width:480px) { #input-area { padding: 14px 28px 20px } }
+  @supports(padding-bottom: env(safe-area-inset-bottom)) {
+    #input-area { padding-bottom: calc(16px + env(safe-area-inset-bottom)) }
+  }
+
+  #input-wrap {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    border-radius: 12px;
+    padding: 10px 10px 10px 16px;
+    transition: border-color .18s;
+  }
+  #input-wrap:focus-within { border-color: var(--accent) }
+
+  #q-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-family: 'Inter', sans-serif;
+    font-size: 16px;
+    color: var(--ink);
+    resize: none;
+    line-height: 1.55;
+    max-height: 120px;
+  }
+  #q-input::placeholder { color: var(--ink3) }
+
+  #btn-send {
+    width: 34px; height: 34px; min-width: 34px;
+    border-radius: 8px;
+    background: var(--ink);
+    border: none;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: background .18s, transform .1s;
+    touch-action: manipulation;
+  }
+  #btn-send:hover { background: var(--accent) }
+  #btn-send:active { transform: scale(.94) }
+  #btn-send:disabled { opacity: .28; cursor: not-allowed }
+  #btn-send svg { width: 14px; height: 14px }
+
+  .input-hint {
+    font-size: 11px; color: var(--ink3);
+    text-align: center; margin-top: 7px;
+    display: none;
+  }
+  @media(min-width:480px) { .input-hint { display: block } }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    width: 100%;
+  }
+</style>
+</head>
+<body>
+
+<div id="root">
+  <header>
+    <div class="logo-wrap">
+      <div class="logo-mark">
+        <svg viewBox="0 0 20 20" fill="none" stroke="var(--accent)" stroke-width="1.6">
+          <circle cx="6" cy="6" r="2.5"/>
+          <circle cx="14" cy="6" r="2.5"/>
+          <circle cx="6" cy="14" r="2.5"/>
+          <circle cx="14" cy="14" r="2.5"/>
+          <line x1="8.5" y1="6" x2="11.5" y2="6"/>
+          <line x1="6" y1="8.5" x2="6" y2="11.5"/>
+          <line x1="14" y1="8.5" x2="14" y2="11.5"/>
+          <line x1="8.5" y1="14" x2="11.5" y2="14"/>
+        </svg>
+      </div>
+      <div class="logo-text">
+        <h1>Supply Chain AI</h1>
+        <p>Chat with your data</p>
+      </div>
+    </div>
+    <div class="status-dot ready" id="status-pill">
+      <div class="dot pulse"></div>
+      <span id="status-text">Ready</span>
+    </div>
+  </header>
+
+  <!-- SETUP -->
+  <div class="screen" id="screen-setup">
+    <div class="setup-hero">
+      <div class="eyebrow">Powered by Gemini 2.5</div>
+      <h2>Ask anything about<br>your <em>supply chain data</em></h2>
+      <p>Upload your Power BI, CSV, or Excel file and start chatting. No configuration needed — just your data and your questions.</p>
+    </div>
+
+    <div class="setup-card">
+      <div class="connected-badge">
+        <div class="badge-dot"></div>
+        <span>AI connected and ready</span>
+        <small>Gemini 2.5 Flash</small>
+      </div>
+
+      <div class="field">
+        <label>Your data file</label>
+        <div id="upload-zone">
+          <input type="file" id="file-input" accept=".pbix,.csv,.xlsx,.xls"/>
+          <div class="upload-icon-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <div class="upload-label"><span>Choose a file</span> or drag it here</div>
+          <div class="upload-hint">Power BI, CSV, or Excel</div>
+          <div class="fmt-row">
+            <span class="fmt">.PBIX</span>
+            <span class="fmt">.CSV</span>
+            <span class="fmt">.XLSX</span>
+            <span class="fmt">.XLS</span>
+          </div>
+        </div>
+
+        <div id="file-loaded">
+          <div class="file-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </div>
+          <div style="min-width:0;flex:1">
+            <div id="file-name">—</div>
+            <div id="file-meta">—</div>
+          </div>
+          <button class="clear-btn" id="btn-clear-file" title="Remove">✕</button>
+        </div>
+        <div class="field-note">If your .pbix uses a live connection, export as CSV from Power BI Desktop first.</div>
+      </div>
+
+      <div id="setup-error"></div>
+      <button id="btn-start" disabled>Start chatting →</button>
+    </div>
+  </div>
+
+  <!-- PROCESSING -->
+  <div class="screen hidden" id="screen-processing">
+    <div class="proc-spinner"></div>
+    <div id="proc-label">Reading your file…</div>
+    <div id="proc-sub">Extracting data, just a moment</div>
+  </div>
+
+  <!-- CHAT -->
+  <div class="screen hidden" id="screen-chat">
+    <div id="data-bar">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--sage)" stroke-width="2">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+      </svg>
+      <span id="data-filename" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:160px;font-weight:500">—</span>
+      <span class="data-pill" id="data-rows">—</span>
+      <span class="data-pill" id="data-cols">—</span>
+      <button id="btn-change">Change file</button>
+    </div>
+
+    <div id="messages"></div>
+
+    <div id="input-area">
+      <div id="input-wrap">
+        <textarea id="q-input" rows="1" placeholder="Ask something about your data…"></textarea>
+        <button id="btn-send" disabled aria-label="Send">
+          <svg viewBox="0 0 24 24" fill="white" stroke="none">
+            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </button>
+      </div>
+      <div class="input-hint">Enter to send · Shift+Enter for new line</div>
+    </div>
+  </div>
+</div>
+
+<script>
+var API_KEY = 'AIzaSyAb8K9Ah5MDyV5FCCgiWFx3a4n54vpFEYs';
+var csvData = '', fileName = '', busy = false;
+
+var SUGG = [
+  'What are all the column names?',
+  'How many rows are in the data?',
+  'What is the total revenue?',
+  'Which product has the highest sales?',
+  'Show top 5 customers by revenue',
+  'Which region performs best?',
+  'What is the average order value?',
+  'Which month had the highest sales?',
+  'Any products with low profit margin?',
+  'Compare sales across channels'
+];
+
+function show(id) {
+  ['screen-setup','screen-processing','screen-chat'].forEach(function(s) {
+    var el = document.getElementById(s);
+    el.classList.toggle('hidden', s !== id);
+    if (s === 'screen-chat') el.style.display = (s === id) ? 'flex' : 'none';
+  });
+  window.scrollTo(0, 0);
+}
+
+var zone = document.getElementById('upload-zone');
+zone.addEventListener('dragover', function(e){ e.preventDefault(); zone.classList.add('drag-over') });
+zone.addEventListener('dragleave', function(){ zone.classList.remove('drag-over') });
+zone.addEventListener('drop', function(e){
+  e.preventDefault(); zone.classList.remove('drag-over');
+  if (e.dataTransfer.files[0]) processFile(e.dataTransfer.files[0]);
+});
+
+document.getElementById('file-input').addEventListener('change', function(){ if(this.files[0]) processFile(this.files[0]) });
+document.getElementById('btn-clear-file').addEventListener('click', clearFile);
+document.getElementById('btn-start').addEventListener('click', startChat);
+document.getElementById('btn-change').addEventListener('click', changeFile);
+document.getElementById('btn-send').addEventListener('click', sendMsg);
+document.getElementById('q-input').addEventListener('keydown', function(e){
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg() }
+});
+document.getElementById('q-input').addEventListener('input', function(){
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+});
+
+async function processFile(file) {
+  hideError();
+  fileName = file.name;
+  var ext = file.name.split('.').pop().toLowerCase();
+  setProc('Reading your file…', 'Extracting data, just a moment');
+  show('screen-processing');
+  try {
+    if (ext === 'csv') {
+      csvData = await file.text();
+    } else if (ext === 'pbix') {
+      csvData = await extractPbix(file);
+    } else if (ext === 'xlsx' || ext === 'xls') {
+      csvData = await extractXlsx(file);
+    } else {
+      throw new Error('Unsupported format. Please use .pbix, .csv, or .xlsx');
+    }
+    if (!csvData || csvData.trim().length < 10)
+      throw new Error('Could not extract data from this file.\n\nTip: In Power BI, click "..." on any visual → Export data → save as CSV, then upload that CSV file.');
+    if (csvData.length > 7000) csvData = csvData.substring(0, 7000);
+
+    var lines = csvData.trim().split('\n');
+    var cols = lines[0] ? lines[0].split(',').length : 0;
+    document.getElementById('file-name').textContent = fileName;
+    document.getElementById('file-meta').textContent = (lines.length - 1) + ' rows · ' + cols + ' columns';
+    document.getElementById('file-loaded').classList.add('show');
+    document.getElementById('upload-zone').style.display = 'none';
+    show('screen-setup');
+    document.getElementById('btn-start').disabled = false;
+  } catch(err) {
+    show('screen-setup');
+    showError(err.message);
+  }
+}
+
+async function extractPbix(file) {
+  setProc('Unpacking .pbix file…', 'Scanning internal structure');
+  var zip = await JSZip.loadAsync(file);
+  var found = [];
+  for (var path in zip.files) {
+    if (zip.files[path].dir) continue;
+    var lp = path.toLowerCase();
+    if (lp.endsWith('.csv') || lp.endsWith('.tsv')) {
+      var t = await zip.files[path].async('text');
+      if (t && t.length > 50) found.push({text: t, size: t.length});
+    }
+  }
+  if (found.length > 0) { found.sort(function(a,b){return b.size-a.size}); return found[0].text; }
+
+  setProc('Scanning data model…', 'Extracting schema');
+  var dm = zip.files['DataModel'] || zip.files['datamodel'];
+  if (dm) {
+    var buf = await dm.async('arraybuffer');
+    var bytes = new Uint8Array(buf);
+    var result = '', cur = '';
+    for (var i = 0; i < Math.min(bytes.length, 200000); i++) {
+      var c = bytes[i];
+      if ((c >= 32 && c < 127) || c === 9 || c === 10) { cur += String.fromCharCode(c); }
+      else { if (cur.length > 5 && cur.length < 200 && /[a-zA-Z]/.test(cur)) result += cur + '\n'; cur = ''; }
+    }
+    if (result.length > 200) return 'Extracted schema from Power BI DataModel:\n\n' + result.substring(0, 5000);
+  }
+  throw new Error('This .pbix file uses a live connection (no embedded data).\n\nIn Power BI, click "..." on any visual → Export data → Save as CSV → Upload that CSV here.');
+}
+
+async function extractXlsx(file) {
+  setProc('Reading Excel file…', 'Parsing spreadsheet data');
+  var zip = await JSZip.loadAsync(file);
+  var strings = [];
+  var ss = zip.files['xl/sharedStrings.xml'];
+  if (ss) {
+    var xml = await ss.async('text');
+    var m = xml.match(/<t[^>]*>([^<]*)<\/t>/g) || [];
+    strings = m.map(function(x){ return x.replace(/<[^>]+>/g, '') });
+  }
+  var sh = zip.files['xl/worksheets/sheet1.xml'];
+  if (!sh) throw new Error('No sheet found in Excel file.');
+  var xml = await sh.async('text');
+  var rows = xml.match(/<row[^>]*>[\s\S]*?<\/row>/g) || [];
+  var csv = rows.slice(0, 200).map(function(row) {
+    var cells = row.match(/<c[^>]*>[\s\S]*?<\/c>/g) || [];
+    return cells.map(function(cell) {
+      var t = cell.match(/t="([^"]*)"/);
+      var v = cell.match(/<v>([^<]*)<\/v>/);
+      if (!v) return '';
+      if (t && t[1] === 's') return strings[parseInt(v[1])] || '';
+      return v[1];
+    }).join(',');
+  });
+  return csv.join('\n');
+}
+
+function setProc(l, s) {
+  document.getElementById('proc-label').textContent = l;
+  document.getElementById('proc-sub').textContent = s;
+}
+
+function clearFile() {
+  csvData = ''; fileName = '';
+  document.getElementById('file-loaded').classList.remove('show');
+  document.getElementById('upload-zone').style.display = '';
+  document.getElementById('file-input').value = '';
+  document.getElementById('btn-start').disabled = true;
+}
+
+function showError(msg) { var el = document.getElementById('setup-error'); el.textContent = msg; el.classList.add('show') }
+function hideError() { document.getElementById('setup-error').classList.remove('show') }
+
+function startChat() {
+  hideError();
+  var lines = csvData.trim().split('\n');
+  var cols = lines[0] ? lines[0].split(',').length : 0;
+  var rows = lines.length - 1;
+  document.getElementById('data-filename').textContent = fileName;
+  document.getElementById('data-rows').textContent = rows + ' rows';
+  document.getElementById('data-cols').textContent = cols + ' columns';
+  document.getElementById('messages').innerHTML = '';
+  show('screen-chat');
+  document.getElementById('btn-send').disabled = false;
+  setStatus('Connected', 'ready');
+  var colNames = lines[0] ? lines[0].split(',').slice(0, 6).join(', ') + (cols > 6 ? '…' : '') : '';
+  addAI('File loaded successfully.\n\n' + fileName + '\n' + rows + ' rows · ' + cols + ' columns\nFields: ' + colNames + '\n\nWhat would you like to know?', SUGG.slice(0, 5));
+}
+
+function changeFile() {
+  show('screen-setup');
+  document.getElementById('messages').innerHTML = '';
+  setStatus('Ready', 'ready');
+  document.getElementById('btn-send').disabled = true;
+}
+
+function addAI(text, chips) {
+  var msgs = document.getElementById('messages');
+  var row = document.createElement('div'); row.className = 'msg-row ai';
+  var av = document.createElement('div'); av.className = 'av ai'; av.textContent = 'AI';
+  var content = document.createElement('div'); content.className = 'msg-content';
+  var bubble = document.createElement('div'); bubble.className = 'bubble'; bubble.textContent = text;
+  content.appendChild(bubble);
+  if (chips && chips.length) {
+    var cd = document.createElement('div'); cd.className = 'chips';
+    chips.forEach(function(c) {
+      var btn = document.createElement('button'); btn.className = 'chip'; btn.textContent = c;
+      btn.onclick = function(){ document.getElementById('q-input').value = c; sendMsg() };
+      cd.appendChild(btn);
+    });
+    content.appendChild(cd);
+  }
+  row.appendChild(av); row.appendChild(content);
+  msgs.appendChild(row); msgs.scrollTop = msgs.scrollHeight;
+}
+
+function addAIErr(text) {
+  var msgs = document.getElementById('messages');
+  var row = document.createElement('div'); row.className = 'msg-row ai';
+  var av = document.createElement('div'); av.className = 'av ai'; av.textContent = 'AI';
+  var content = document.createElement('div'); content.className = 'msg-content';
+  var bubble = document.createElement('div'); bubble.className = 'bubble err'; bubble.textContent = text;
+  content.appendChild(bubble); row.appendChild(av); row.appendChild(content);
+  msgs.appendChild(row); msgs.scrollTop = msgs.scrollHeight;
+}
+
+function addUser(text) {
+  var msgs = document.getElementById('messages');
+  var row = document.createElement('div'); row.className = 'msg-row user';
+  var av = document.createElement('div'); av.className = 'av user'; av.textContent = 'You';
+  var content = document.createElement('div'); content.className = 'msg-content';
+  var bubble = document.createElement('div'); bubble.className = 'bubble'; bubble.textContent = text;
+  content.appendChild(bubble); row.appendChild(content); row.appendChild(av);
+  msgs.appendChild(row); msgs.scrollTop = msgs.scrollHeight;
+}
+
+function showTyping() {
+  var msgs = document.getElementById('messages');
+  var row = document.createElement('div'); row.className = 'msg-row ai'; row.id = 'typing-row';
+  var av = document.createElement('div'); av.className = 'av ai'; av.textContent = 'AI';
+  var content = document.createElement('div'); content.className = 'msg-content';
+  var bubble = document.createElement('div'); bubble.className = 'bubble';
+  bubble.innerHTML = '<div class="typing"><span></span><span></span><span></span></div>';
+  content.appendChild(bubble); row.appendChild(av); row.appendChild(content);
+  msgs.appendChild(row); msgs.scrollTop = msgs.scrollHeight;
+}
+
+function removeTyping() { var t = document.getElementById('typing-row'); if(t) t.remove() }
+
+async function sendMsg() {
+  if (busy) return;
+  var input = document.getElementById('q-input');
+  var q = input.value.trim();
+  if (!q) return;
+  input.value = ''; input.style.height = 'auto';
+  busy = true; document.getElementById('btn-send').disabled = true;
+  setStatus('Thinking…', 'loading');
+  addUser(q); showTyping();
+  try {
+    var prompt = 'You are an expert data analyst. The user uploaded a Power BI/CSV data file. Answer their question clearly using only the data provided.\n\nRules:\n- Be concise and direct\n- Format numbers with commas and currency symbols where appropriate\n- If listing items use a numbered list\n- Use plain text only (no markdown)\n\nDATA:\n' + csvData + '\n\nQUESTION: ' + q;
+    var res = await fetch(
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + API_KEY,
+      { method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({contents:[{parts:[{text:prompt}]}], generationConfig:{temperature:0.2,maxOutputTokens:1024}}) }
+    );
+    var data = await res.json();
+    removeTyping();
+    if (!res.ok) {
+      var msg = data && data.error ? data.error.message : 'API error occurred.';
+      if (msg.indexOf('quota') > -1 || msg.indexOf('RESOURCE_EXHAUSTED') > -1) {
+        addAIErr('Quota exceeded. Free Gemini limit reached.\n\nPlease wait a minute and try again.');
+      } else {
+        addAIErr('Error: ' + msg);
+      }
+      setStatus('Error', 'err'); return;
+    }
+    var answer = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts[0]
+      ? data.candidates[0].content.parts[0].text
+      : 'Sorry, no response was generated.';
+    var next = SUGG.filter(function(s){ return s.toLowerCase().indexOf(q.split(' ')[0].toLowerCase()) < 0 }).slice(0, 3);
+    addAI(answer, next);
+    setStatus('Connected', 'ready');
+  } catch(err) {
+    removeTyping();
+    addAIErr('Network error: ' + err.message + '\n\nCheck your internet connection.');
+    setStatus('Error', 'err');
+  } finally {
+    busy = false; document.getElementById('btn-send').disabled = false;
+  }
+}
+
+function setStatus(text, type) {
+  var pill = document.getElementById('status-pill');
+  pill.className = 'status-dot ' + (type === 'loading' ? 'loading' : type === 'err' ? 'err' : 'ready');
+  document.getElementById('status-text').textContent = text;
+}
+</script>
+</body>
+</html>
